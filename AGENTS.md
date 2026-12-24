@@ -20,19 +20,19 @@ without a clear request.
 
 Dependencies are locked in `uv.lock`. Runtime dependencies (`requests`, `click`)
 go in `[project].dependencies`. Development, test, and documentation tools go
-in `[dependency-groups]`. The package supports Python 3.10 and newer; the docs
-theme needs 3.11 or newer, so the docs group installs it only there.
+in `[dependency-groups]`. The package supports Python 3.11 to 3.14.
 
 The version comes from git tags through `setuptools_scm`. Never edit a version
 number by hand, and never create tags or releases without human approval.
 
 ### Tests that need archive.org
 
-`test_capture` calls archive.org for real and can be slow or flaky.
-`test_auth_capture` needs `SAVEPAGENOW_ACCESS_KEY` and `SAVEPAGENOW_SECRET_KEY`;
-it skips itself when they are missing (Dependabot and fork pull requests never
-get repository secrets). The other tests use mocks. Never put real keys in a
-file or a test.
+`test_capture` and `test_auth_capture` call archive.org for real, so they are
+marked `live` and left out of `make test` and routine CI. Run them on demand with
+`make test-live` or the "Live tests" workflow (manual trigger). The authenticated
+test also needs `SAVEPAGENOW_ACCESS_KEY` and `SAVEPAGENOW_SECRET_KEY`, and skips
+itself without them. The other tests use mocks. Never put real keys in a file or
+a test.
 
 ## Development Workflow
 

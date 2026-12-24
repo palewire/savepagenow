@@ -16,7 +16,7 @@ SPACE := $(EMPTY) $(EMPTY)
 ENV_FILE_ESCAPED := $(subst $(SPACE),\$(SPACE),$(ENV_FILE))
 RUN = $(if $(UV_PYTHON),UV_PYTHON=$(UV_PYTHON)) $(UV) run $(if $(wildcard $(ENV_FILE_ESCAPED)),,--no-env-file)
 
-.PHONY: all help bootstrap prune-worktrees run install install-all install-dev install-test install-test-extras install-docs check verify diff-check lint format-check format fix type-check dependency-check workflow-check manifest-check test test-serial test-parallel coverage build package-check package-verify docs docs-check linkcheck build-docs serve-docs hooks clean suppression-check link-skills
+.PHONY: all help bootstrap prune-worktrees run install install-all install-dev install-test install-test-extras install-docs check verify diff-check lint format-check format fix type-check dependency-check workflow-check manifest-check test test-serial test-parallel test-live coverage build package-check package-verify docs docs-check linkcheck build-docs serve-docs hooks clean suppression-check link-skills
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "}; /^[a-zA-Z0-9_-]+:.*## / {printf "%-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -97,6 +97,9 @@ test: ## Run tests serially
 	$(RUN) pytest $(TEST_ARGS)
 
 test-serial: test ## Run tests without parallel workers
+
+test-live: ## Run the tests that call archive.org for real
+	$(RUN) pytest -m live $(TEST_ARGS)
 
 test-parallel: ## Run independent tests with parallel workers
 	$(RUN) pytest -n auto $(TEST_ARGS)

@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python: ["3.10", "3.11", "3.12", "3.13"]
+        python: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -71,15 +71,12 @@ jobs:
 
       - id: tests
         name: Run tests
-        # The live tests call archive.org. The authenticated test skips itself
-        # when the keys are missing, as on Dependabot and fork pull requests.
-        env:
-          SAVEPAGENOW_ACCESS_KEY: ${{ secrets.SAVEPAGENOW_ACCESS_KEY }}
-          SAVEPAGENOW_SECRET_KEY: ${{ secrets.SAVEPAGENOW_SECRET_KEY }}
+        # Tests marked "live" call archive.org and are left out here. Run them
+        # on demand with the "Live tests" workflow or `make test-live`.
         run: make test UV_PYTHON=${{ matrix.python }}
 
       - name: Verify package distribution
-        if: matrix.python == '3.13'
+        if: matrix.python == '3.14'
         run: make package-check
 
       - name: Prune uv cache

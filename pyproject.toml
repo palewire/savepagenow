@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "savepagenow"
 dynamic = ["version"]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = ["requests", "click"]
 authors = [{ name = "Ben Welsh", email = "b@palewi.re" }]
 description = 'A simple Python wrapper and command-line interface for archive.org’s "Save Page Now" capturing service'
@@ -18,10 +18,10 @@ classifiers = [
     "Intended Audience :: Developers",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
 ]
 
 [project.urls]
@@ -68,7 +68,7 @@ docs = [
     "sphinx-autobuild",
     "sphinx_copybutton",
     "myst-parser",
-    "sphinx-palewire-theme>=0.2.0; python_version >= '3.11'",
+    "sphinx-palewire-theme>=0.2.0",
 ]
 [tool.setuptools]
 packages = ["savepagenow"]
@@ -79,7 +79,7 @@ version_scheme = "guess-next-dev"
 local_scheme = "no-local-version"
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py311"
 # pydoclint (DOC) rules are still in preview, so opt in to them by name only.
 preview = true
 
@@ -164,12 +164,15 @@ addopts = [
     "--strict-markers",
     "--durations=10",
     "--durations-min=1.0",
+    "-m",
+    "not live",
 ]
 testpaths = ["tests", "scripts"]
 python_files = "test_*.py"
 timeout = 60
 xfail_strict = true
 markers = [
+    "live: calls archive.org for real; skipped by default, run with `make test-live`",
     "unit: Unit tests",
     "component: Component tests",
     "integration: Integration tests",
@@ -188,7 +191,7 @@ relative_files = true
 omit = ["*/__pycache__/*"]
 
 [tool.ty.environment]
-python-version = "3.10"
+python-version = "3.11"
 
 [tool.ty.src]
 include = ["savepagenow"]

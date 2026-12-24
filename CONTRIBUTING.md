@@ -28,7 +28,10 @@ package build, and a strict documentation build.
 make verify
 ```
 
-Two tests call archive.org for real. `test_auth_capture` also needs the
+Two tests call archive.org for real. They are marked `live` and are left out of
+`make test`, `make verify` and routine CI, because the service is sometimes slow
+or down. Run them on demand with `make test-live`, or start the "Live tests"
+workflow from the Actions tab. `test_auth_capture` also needs the
 `SAVEPAGENOW_ACCESS_KEY` and `SAVEPAGENOW_SECRET_KEY` environment variables and
 skips itself without them.
 
