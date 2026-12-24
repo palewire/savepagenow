@@ -85,7 +85,7 @@ savepagenow https://example.com/
 
 The command has the same options as the Python API.
 
-```bash
+```text
 Usage: savepagenow [OPTIONS] URL
 
   Archive the provided URL using archive.org's Wayback Machine.

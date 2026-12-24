@@ -1,3 +1,5 @@
+"""Capture web pages with the Internet Archive's Save Page Now service."""
+
 from __future__ import annotations
 
 import os
@@ -28,11 +30,8 @@ def capture(
     accept_cache: bool = False,
     timeout: int = 120,
     authenticate: bool = False,
-):
-    """
-    Archive the provided URL using archive.org's Wayback Machine.
-
-    Returns the archive.org URL where the capture is stored.
+) -> str:
+    """Archive the provided URL using archive.org's Wayback Machine.
 
     Raises a CachedPage exception if archive.org declines to conduct a new
     capture and returns a previous snapshot instead.
@@ -43,6 +42,37 @@ def capture(
     By default the request is anonymous. Pass the `authenticate` flag to
     login the request. It will use the `SAVEPAGENOW_ACCESS_KEY` and `SAVEPAGENOW_SECRET_KEY`
     environment variables to authenticate the request.
+
+    Args:
+        target_url: The URL to archive.
+        user_agent: The User-Agent header to send with the request.
+        accept_cache: If True, return a cached capture instead of raising
+            CachedPage.
+        timeout: Seconds to wait for archive.org to respond.
+        authenticate: If True, log in with the access and secret keys from the
+            environment.
+
+    Returns:
+        The archive.org URL where the capture is stored.
+
+    Raises:
+        ValueError: If `authenticate` is True and the access key or secret key
+            is not set in the environment.
+        BlockedByRobots: If archive.org is blocked by the page's robots.txt.
+        WaybackRuntimeError: If archive.org reports a runtime error or returns
+            no usable capture location.
+        Unauthorized: If archive.org rejects the access key or secret.
+        Forbidden: If archive.org responds with a 403 status code.
+        TooManyRequests: If archive.org responds with a 429 status code.
+        BadGateway: If archive.org responds with a 502 status code.
+        UnknownError: If archive.org responds with a 520 status code.
+        CachedPage: If archive.org returns a cached capture and `accept_cache`
+            is False.
+
+    Examples:
+        >>> archive_url = capture("https://example.com")  # doctest: +SKIP
+        >>> archive_url.startswith("https://web.archive.org/")  # doctest: +SKIP
+        True
     """
     # Put together the URL that will save our request
     domain = "https://web.archive.org"
@@ -53,9 +83,7 @@ def capture(
     if authenticate:
         access_key = os.getenv("SAVEPAGENOW_ACCESS_KEY")
         secret_key = os.getenv("SAVEPAGENOW_SECRET_KEY")
-        try:
-            assert access_key and secret_key
-        except AssertionError:
+        if not (access_key and secret_key):
             raise ValueError(
                 "You must set SAVEPAGENOW_ACCESS_KEY and SAVEPAGENOW_SECRET_KEY environment variables to use the authenticate flag"
             )
@@ -79,20 +107,19 @@ def capture(
         error_header = response.headers["X-Archive-Wayback-Runtime-Error"]
         if error_header == "RobotAccessControlException: Blocked By Robots":
             raise BlockedByRobots("archive.org returned blocked by robots.txt error")
-        else:
-            raise WaybackRuntimeError(error_header)
+        raise WaybackRuntimeError(error_header)
 
     # If it has an error code, raise that
     status_code = response.status_code
     if status_code == 401:
         raise Unauthorized("Your archive.org access key and/or secret is not valid")
-    elif status_code == 403:
+    if status_code == 403:
         raise Forbidden(response.headers)
-    elif status_code == 429:
+    if status_code == 429:
         raise TooManyRequests(response.headers)
-    elif status_code == 502:
+    if status_code == 502:
         raise BadGateway(response.headers)
-    elif status_code == 520:
+    if status_code == 520:
         raise UnknownError(response.headers)
 
     # If there's a content-location header in the response, we will use that.
@@ -113,26 +140,21 @@ def capture(
 
         if not archive_url:
             # If neither of those things works throw this error.
-            raise WaybackRuntimeError(
-                dict(
-                    status_code=response.status_code,
-                    headers=response.headers,
-                    content=response.content,
-                )
-            )
+            raise WaybackRuntimeError({
+                "status_code": response.status_code,
+                "headers": response.headers,
+                "content": response.content,
+            })
 
     # Determine if the response was cached
     cached = (
         "X-Page-Cache" in response.headers and response.headers["X-Page-Cache"] == "HIT"
     )
 
-    # If it was cached ...
-    if cached:
-        # .. and we're not allowing that
-        if not accept_cache:
-            # ... throw an error
-            msg = f"archive.org returned a cache of this page: {archive_url}"
-            raise CachedPage(msg)
+    # If it was cached and we're not allowing that, throw an error
+    if cached and not accept_cache:
+        msg = f"archive.org returned a cache of this page: {archive_url}"
+        raise CachedPage(msg)
 
     # Finally, return the archived URL
     return archive_url
@@ -143,16 +165,28 @@ def capture_or_cache(
     user_agent: str = DEFAULT_USER_AGENT,
     timeout: int = 120,
     authenticate: bool = False,
-):
-    """
-    Archive the provided URL using archive.org's Wayback Machine, unless the page has been recently captured.
+) -> tuple[str, bool]:
+    """Archive the provided URL, unless the page has been recently captured.
 
-    Returns a tuple with the archive.org URL where the capture is stored,
-    along with a boolean indicating if a new capture was conducted.
+    If the boolean in the result is True, archive.org conducted a new capture.
+    If it is False, archive.org has returned a recently cached capture instead,
+    likely taken in the previous minutes.
 
-    If the boolean is True, archive.org conducted a new capture. If it is False,
-    archive.org has returned a recently cached capture instead, likely taken
-    in the previous minutes.
+    Args:
+        target_url: The URL to archive.
+        user_agent: The User-Agent header to send with the request.
+        timeout: Seconds to wait for archive.org to respond.
+        authenticate: If True, log in with the access and secret keys from the
+            environment.
+
+    Returns:
+        A tuple with the archive.org URL where the capture is stored, along
+        with a boolean indicating if a new capture was conducted.
+
+    Examples:
+        >>> url, created = capture_or_cache("https://example.com")  # doctest: +SKIP
+        >>> created
+        True
     """
     try:
         return (
@@ -178,7 +212,13 @@ def capture_or_cache(
         )
 
 
-@click.command()
+@click.command(
+    help=(
+        "Archive the provided URL using archive.org's Wayback Machine.\n\n"
+        "Raises a CachedPage exception if archive.org declines to "
+        "conduct a new capture and returns a previous snapshot instead."
+    )
+)
 @click.argument("url")
 @click.option("-ua", "--user-agent", help="User-Agent header for the web request")
 @click.option("-c", "--accept-cache", help="Accept and return cached URL", is_flag=True)
@@ -195,12 +235,18 @@ def cli(
     accept_cache: bool = False,
     timeout: str = "120",
     authenticate: bool = False,
-):
-    """
-    Archive the provided URL using archive.org's Wayback Machine.
+) -> None:
+    """Archive the provided URL using archive.org's Wayback Machine.
 
     Raises a CachedPage exception if archive.org declines to
     conduct a new capture and returns a previous snapshot instead.
+
+    Args:
+        url: The URL to archive.
+        user_agent: The User-Agent header to send with the request.
+        accept_cache: If True, accept and return a cached capture.
+        timeout: Seconds to wait for a request, given as text.
+        authenticate: If True, log in with the keys from the environment.
     """
     kwargs: dict[str, typing.Any] = {}
     if user_agent:
