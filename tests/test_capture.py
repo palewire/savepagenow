@@ -1,3 +1,4 @@
+import os
 import random
 
 import pytest
@@ -17,12 +18,16 @@ SITE_LIST = [
 
 
 def test_capture():
-    """Test the basic function of retriving a URL from Wayback."""
+    """Test the basic function of retrieving a URL from Wayback."""
     url = random.choice(SITE_LIST)
-    archive_url, c = savepagenow.capture_or_cache(url)
+    archive_url, _ = savepagenow.capture_or_cache(url)
     assert archive_url.startswith("https://web.archive.org/")
 
 
+@pytest.mark.skipif(
+    not (os.getenv("SAVEPAGENOW_ACCESS_KEY") and os.getenv("SAVEPAGENOW_SECRET_KEY")),
+    reason="needs SAVEPAGENOW_ACCESS_KEY and SAVEPAGENOW_SECRET_KEY, which Dependabot and fork pull requests do not receive",
+)
 def test_auth_capture():
     """Test the retrieval of URL from Wayback with authentication."""
     url = random.choice(SITE_LIST)
