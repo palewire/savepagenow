@@ -17,10 +17,38 @@ SITE_LIST = [
 ]
 
 
+def _skip_if_wayback_down(error: WaybackRuntimeError) -> None:
+    """Skip the current test when the Wayback Machine itself is failing.
+
+    A 5xx answer from archive.org means the service is down or overloaded, which
+    says nothing about this library. Any other error is re-raised.
+
+    Args:
+        error: The exception raised by a live capture call.
+
+    Returns:
+        None. Raises ``pytest.skip.Exception`` for a 5xx answer, otherwise
+        re-raises ``error``.
+
+    Examples:
+        >>> # inside a test:
+        >>> # except WaybackRuntimeError as error:
+        >>> #     _skip_if_wayback_down(error)
+    """
+    details = error.args[0] if error.args else {}
+    status = details.get("status_code") if isinstance(details, dict) else None
+    if isinstance(status, int) and status >= 500:
+        pytest.skip(f"The Wayback Machine returned HTTP {status}")
+    raise error
+
+
 def test_capture():
     """Test the basic function of retrieving a URL from Wayback."""
     url = random.choice(SITE_LIST)
-    archive_url, _ = savepagenow.capture_or_cache(url)
+    try:
+        archive_url, _ = savepagenow.capture_or_cache(url)
+    except WaybackRuntimeError as error:
+        _skip_if_wayback_down(error)
     assert archive_url.startswith("https://web.archive.org/")
 
 
@@ -31,7 +59,10 @@ def test_capture():
 def test_auth_capture():
     """Test the retrieval of URL from Wayback with authentication."""
     url = random.choice(SITE_LIST)
-    archive_url = savepagenow.capture(url, authenticate=True, accept_cache=True)
+    try:
+        archive_url = savepagenow.capture(url, authenticate=True, accept_cache=True)
+    except WaybackRuntimeError as error:
+        _skip_if_wayback_down(error)
     assert archive_url.startswith("https://web.archive.org/")
 
 
