@@ -20,6 +20,11 @@ updates:
       # (docutils 0.23) needs Python 3.12+, so Dependabot's single-version bump cannot
       # resolve while Python 3.11 is supported. uv moves it when Sphinx moves.
       - dependency-name: "docutils"
+      # Sphinx 9.1 needs Python 3.12+ and 9.2 needs 3.13+, so Dependabot's single-version
+      # bump from the 3.11 entry cannot resolve and the whole update job fails.
+      # Remove when Python 3.11 support is dropped.
+      - dependency-name: "sphinx"
+        versions: [">=9.1"]
     # Major updates are left out, so each gets its own pull request.
     groups:
       python-dependencies:
